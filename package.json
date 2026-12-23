@@ -1,0 +1,3 @@
+{"name":"salat-band11","version":"1.0.0","private":true,
+"scripts":{"start":"aiot start","build":"aiot build","release":"aiot release","test":"node tests/prayer.test.js"},
+"devDependencies":{"aiot-toolkit":"latest"}}

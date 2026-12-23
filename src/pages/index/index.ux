@@ -1,0 +1,82 @@
+<template>
+  <div class="page">
+    <text class="city" onclick="switchCity">{{ city }}</text>
+    <text class="hint">NEXT PRAYER</text>
+    <text class="label">{{ label }}</text>
+    <text class="{{ passed ? 'big passed' : 'big' }}">{{ counter }}</text>
+    <div class="list">
+      <div class="row" for="{{ rows }}">
+        <text class="{{ $item.on ? (passed ? 'name after' : 'name on') : 'name' }}">{{ $item.name }}</text>
+        <text class="{{ $item.on ? (passed ? 'time after' : 'time on') : 'time' }}">{{ $item.time }}</text>
+      </div>
+    </div>
+    <text class="footer">TAP CITY TO SWITCH</text>
+  </div>
+</template>
+
+<script>
+import storage from '@system.storage'
+import { cities, defaultCity } from '../../common/config.js'
+import { times } from '../../common/prayer.js'
+
+const NAMES = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
+const two = n => (n < 10 ? '0' : '') + n
+const PRAYER = [0, 2, 3, 4, 5]
+
+export default {
+  private: { city: defaultCity, label: '', counter: '', passed: false, rows: [] },
+  onInit() {
+    storage.get({ key: 'salat.city', success: value => {
+      if (cities.some(c => c.name === value)) this.city = value
+      this.update()
+    }, fail: () => this.update() })
+  },
+  onShow() {
+    this.update()
+    this.timer = setInterval(() => this.update(), 1000)
+  },
+  onHide() { if (this.timer) clearInterval(this.timer) },
+  onDestroy() { if (this.timer) clearInterval(this.timer) },
+  switchCity() {
+    const index = cities.findIndex(c => c.name === this.city)
+    this.city = cities[(index + 1) % cities.length].name
+    storage.set({ key: 'salat.city', value: this.city })
+    this.update()
+  },
+  update() {
+    const now = new Date()
+    const city = cities.find(c => c.name === this.city) || cities[0]
+    const day = offset => times(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset), city)
+    const today = day(0)
+    const all = []
+    for (let d = -1; d <= 1; d++) day(d).forEach((t, i) => {
+      if (PRAYER.indexOf(i) !== -1) all.push({ t, i })
+    })
+    const recent = all.filter(p => now >= p.t && now - p.t < 30 * 60000).pop()
+    const next = all.find(p => p.t > now)
+    const current = recent || next
+    if (!current) return
+    this.passed = !!recent
+    const sec = recent ? Math.floor((now - recent.t) / 1000) : Math.ceil((next.t - now) / 1000)
+    const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60
+    this.counter = (recent ? '+' : '') + (h ? h + ':' + two(m) : two(m)) + ':' + two(sec % 60)
+    this.label = (recent ? 'Since ' : 'Until ') + NAMES[current.i]
+    this.rows = today.map((t, i) => ({ name: NAMES[i], time: two(t.getHours()) + ':' + two(t.getMinutes()), on: i === current.i }))
+  }
+}
+</script>
+
+<style>
+.page { flex-direction: column; align-items: center; width: 212px; height: 520px; padding-top: 52px; background-color: #000000; }
+.city { font-size: 23px; color: #aebdca; height: 34px; }
+.hint { font-size: 13px; color: #748394; margin-top: 10px; }
+.label { font-size: 22px; color: #ffffff; margin-top: 4px; height: 32px; }
+.big { font-size: 43px; color: #42d6a4; margin-top: 2px; margin-bottom: 14px; }
+.passed { color: #ffb84d; }
+.list { width: 176px; }
+.row { width: 176px; height: 39px; justify-content: space-between; align-items: center; border-bottom-width: 1px; border-bottom-color: #20242a; }
+.name, .time { font-size: 21px; color: #b9c2cc; }
+.on { color: #42d6a4; font-weight: bold; }
+.after { color: #ffb84d; font-weight: bold; }
+.footer { font-size: 11px; color: #586574; margin-top: 10px; }
+</style>
