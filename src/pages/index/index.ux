@@ -1,7 +1,7 @@
 <template>
   <div class="page">
-    <text class="city" onclick="switchCity">{{ city }}</text>
-    <text class="hint">NEXT PRAYER</text>
+    <text class="city" onclick="switchCity">{{ cityLabel }}</text>
+    <text class="hint">الصلاة القادمة</text>
     <text class="label">{{ label }}</text>
     <text class="{{ passed ? 'big passed' : 'big' }}">{{ counter }}</text>
     <div class="list">
@@ -10,7 +10,7 @@
         <text class="{{ $item.on ? (passed ? 'time after' : 'time on') : 'time' }}">{{ $item.time }}</text>
       </div>
     </div>
-    <text class="footer">TAP CITY TO SWITCH</text>
+    <text class="footer">اضغط على المدينة لتغييرها</text>
   </div>
 </template>
 
@@ -19,15 +19,16 @@ import storage from '@system.storage'
 import { cities, defaultCity } from '../../common/config.js'
 import { times } from '../../common/prayer.js'
 
-const NAMES = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
+const NAMES = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']
 const two = n => (n < 10 ? '0' : '') + n
 const PRAYER = [0, 2, 3, 4, 5]
 
 export default {
-  private: { city: defaultCity, label: '', counter: '', passed: false, rows: [] },
+  private: { city: defaultCity, cityLabel: 'سلا', label: '', counter: '', passed: false, rows: [] },
   onInit() {
     storage.get({ key: 'salat.city', success: value => {
       if (cities.some(c => c.name === value)) this.city = value
+      this.cityLabel = (cities.find(c => c.name === this.city) || cities[0]).displayName
       this.update()
     }, fail: () => this.update() })
   },
@@ -39,7 +40,9 @@ export default {
   onDestroy() { if (this.timer) clearInterval(this.timer) },
   switchCity() {
     const index = cities.findIndex(c => c.name === this.city)
-    this.city = cities[(index + 1) % cities.length].name
+    const selected = cities[(index + 1) % cities.length]
+    this.city = selected.name
+    this.cityLabel = selected.displayName
     storage.set({ key: 'salat.city', value: this.city })
     this.update()
   },
@@ -60,23 +63,23 @@ export default {
     const sec = recent ? Math.floor((now - recent.t) / 1000) : Math.ceil((next.t - now) / 1000)
     const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60
     this.counter = (recent ? '+' : '') + (h ? h + ':' + two(m) : two(m)) + ':' + two(sec % 60)
-    this.label = (recent ? 'Since ' : 'Until ') + NAMES[current.i]
+    this.label = (recent ? 'مضى على أذان ' : 'باقي على ') + NAMES[current.i]
     this.rows = today.map((t, i) => ({ name: NAMES[i], time: two(t.getHours()) + ':' + two(t.getMinutes()), on: i === current.i }))
   }
 }
 </script>
 
 <style>
-.page { flex-direction: column; align-items: center; width: 212px; height: 520px; padding-top: 52px; background-color: #000000; }
-.city { font-size: 23px; color: #aebdca; height: 34px; }
-.hint { font-size: 13px; color: #748394; margin-top: 10px; }
-.label { font-size: 22px; color: #ffffff; margin-top: 4px; height: 32px; }
+.page { flex-direction: column; align-items: center; width: 212px; height: 520px; padding-top: 38px; background-color: #000000; }
+.city { font-size: 22px; color: #aebdca; height: 34px; text-align: center; }
+.hint { font-size: 16px; color: #748394; margin-top: 10px; text-align: center; }
+.label { width: 196px; font-size: 18px; color: #ffffff; margin-top: 4px; height: 32px; text-align: center; }
 .big { font-size: 43px; color: #42d6a4; margin-top: 2px; margin-bottom: 14px; }
 .passed { color: #ffb84d; }
-.list { width: 176px; }
-.row { width: 176px; height: 39px; justify-content: space-between; align-items: center; border-bottom-width: 1px; border-bottom-color: #20242a; }
-.name, .time { font-size: 21px; color: #b9c2cc; }
+.list { flex-direction: column; width: 176px; margin-top: 3px; }
+.row { flex-direction: row-reverse; width: 176px; height: 43px; justify-content: space-between; align-items: center; border-bottom-width: 1px; border-bottom-color: #20242a; }
+.name, .time { font-size: 20px; color: #b9c2cc; }
 .on { color: #42d6a4; font-weight: bold; }
 .after { color: #ffb84d; font-weight: bold; }
-.footer { font-size: 11px; color: #586574; margin-top: 10px; }
+.footer { width: 190px; font-size: 12px; color: #586574; margin-top: 10px; text-align: center; }
 </style>

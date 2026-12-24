@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { times } from '../src/common/prayer.js'
 import { cities } from '../src/common/config.js'
 
@@ -7,6 +8,18 @@ const city = cities.find(c => c.name === 'Casablanca')
 const format = d => String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0')
 
 try {
+  const manifest = JSON.parse(fs.readFileSync(new URL('../src/manifest.json', import.meta.url), 'utf8'))
+  const ui = fs.readFileSync(new URL('../src/pages/index/index.ux', import.meta.url), 'utf8')
+  assert.equal(manifest.name, 'صلاتي')
+  assert.deepEqual(cities.map(c => c.displayName), ['سلا', 'الدار البيضاء'])
+  assert.deepEqual(cities.map(c => c.name), ['Salé', 'Casablanca']) // persisted IDs stay stable
+  assert.ok(ui.includes('الصلاة القادمة'))
+  assert.ok(ui.includes('مضى على أذان '))
+  assert.ok(ui.includes('باقي على '))
+  assert.ok(ui.includes('اضغط على المدينة لتغييرها'))
+  assert.ok(ui.includes('flex-direction: row-reverse'))
+  console.log('PASS Arabic UI strings, RTL row order, and saved city IDs')
+
   process.env.TZ = 'UTC'
   assert.equal(new Date(2026, 11, 23).getTimezoneOffset(), 0)
   const actual = times(new Date(2026, 11, 23), city).map(format)
