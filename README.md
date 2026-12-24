@@ -1,19 +1,47 @@
-# Salat for Xiaomi Smart Band 11
+# صلاتي · Salat Band
 
-## Add a city
+Offline prayer times app for the **Xiaomi Smart Band 11**, in Arabic, made for Morocco (Salé and Casablanca).
 
-Open `src/common/config.js` and add one object to the `cities` array. Copy the
-existing entry shape and set `name`, `lat`, `lng`, `method`, the calculation
-parameters, and `adjust` (six minute offsets in Fajr, Sunrise, Dhuhr, Asr,
-Maghrib, Isha order). The first entry is used as a safe fallback; change
-`defaultCity` if you want a different initial city. The watch cycles through
-all entries when you tap the city name.
+تطبيق أوقات الصلاة بالعربية لسوار شاومي Smart Band 11، يعمل بدون إنترنت.
 
-Times are calculated offline with the Morocco Ministry method (19° Fajr, 17°
-Isha, Shafi'i Asr) for the device's current local date and timezone. Adjust
-each city's six offsets to match the timetable used locally.
+## Features
+
+- Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha
+- Countdown to the next prayer and to sunrise (sunrise in yellow)
+- Time passed for 30 minutes after each prayer time
+- Current time on the home screen
+- Tap the city name to switch; your choice is remembered
+- Works offline for any date, with no reminders or vibration
 
 ## Build
 
-Install dependencies with `npm install`, then run `npm run build`. The RPK is
-written by AIoT Toolkit under the generated build output directory.
+You need Node.js and a computer. Xiaomi’s AIoT-IDE is optional, for the emulator.
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+The `.rpk` file is created in `dist/`.
+
+## Install
+
+1. Copy the `.rpk` to your phone.
+2. Install `AstroBox` and connect your band.
+3. Open Quick Apps, tap **+** and choose the `.rpk`.
+
+AstroBox is an unofficial community tool, so use it at your own risk. It needs your band’s AuthKey: never share it or commit it, or your app logs.
+
+## Add a city
+
+Add one entry in `src/common/config.js`, following the existing ones: name, latitude, longitude, calculation method and minute adjustments. Then rebuild.
+
+## Calculation
+
+Times are calculated from the sun’s position (Fajr 19°, Isha 17°, Shafi’i Asr), plus per-city minute adjustments, and shown in the band’s time zone. They are not an official timetable, so compare them with your local mosque.
+
+## Notes
+
+- The Vela emulator has no Arabic font and runs on UTC+8, so Arabic shows as boxes and times are shifted there.
+- This project is not affiliated with Xiaomi.
