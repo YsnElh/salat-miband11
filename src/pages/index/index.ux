@@ -1,13 +1,13 @@
 <template>
   <div class="page">
     <text class="city" onclick="switchCity">{{ cityLabel }}</text>
-    <text class="hint">الصلاة القادمة</text>
+    <text class="hint">{{ clock }}</text>
     <text class="label">{{ label }}</text>
-    <text class="{{ passed ? 'big passed' : 'big' }}">{{ counter }}</text>
+    <text class="{{ countClass }}">{{ counter }}</text>
     <div class="list">
       <div class="row" for="{{ rows }}">
-        <text class="{{ $item.on ? (passed ? 'name after' : 'name on') : 'name' }}">{{ $item.name }}</text>
-        <text class="{{ $item.on ? (passed ? 'time after' : 'time on') : 'time' }}">{{ $item.time }}</text>
+        <text class="{{ $item.after ? 'name after' : ($item.sunrise ? 'name sunrise-row' : ($item.on ? 'name on' : 'name')) }}">{{ $item.name }}</text>
+        <text class="{{ $item.after ? 'time after' : ($item.sunrise ? 'time sunrise-row' : ($item.on ? 'time on' : 'time')) }}">{{ $item.time }}</text>
       </div>
     </div>
     <text class="footer">اضغط على المدينة لتغييرها</text>
@@ -18,13 +18,13 @@
 import storage from '@system.storage'
 import { cities, defaultCity } from '../../common/config.js'
 import { times } from '../../common/prayer.js'
+import { countdownState } from '../../common/countdown.js'
 
 const NAMES = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']
 const two = n => (n < 10 ? '0' : '') + n
-const PRAYER = [0, 2, 3, 4, 5]
 
 export default {
-  private: { city: defaultCity, cityLabel: 'سلا', label: '', counter: '', passed: false, rows: [] },
+  private: { city: defaultCity, cityLabel: 'سلا', label: '', clock: '', counter: '', countClass: 'big', passed: false, sunriseNext: false, rows: [] },
   onInit() {
     storage.get({ key: 'salat.city', success: value => {
       if (cities.some(c => c.name === value)) this.city = value
@@ -52,34 +52,36 @@ export default {
     const day = offset => times(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset), city)
     const today = day(0)
     const all = []
-    for (let d = -1; d <= 1; d++) day(d).forEach((t, i) => {
-      if (PRAYER.indexOf(i) !== -1) all.push({ t, i })
-    })
-    const recent = all.filter(p => now >= p.t && now - p.t < 30 * 60000).pop()
-    const next = all.find(p => p.t > now)
-    const current = recent || next
+    for (let d = -1; d <= 1; d++) day(d).forEach((t, i) => all.push({ t, i }))
+    const state = countdownState(now, all)
+    const { recent, next, current } = state
     if (!current) return
     this.passed = !!recent
+    this.sunriseNext = state.sunriseNext
+    this.clock = two(now.getHours()) + ':' + two(now.getMinutes())
     const sec = recent ? Math.floor((now - recent.t) / 1000) : Math.ceil((next.t - now) / 1000)
     const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60
     this.counter = (recent ? '+' : '') + (h ? h + ':' + two(m) : two(m)) + ':' + two(sec % 60)
+    this.countClass = recent ? 'big passed' : (state.sunriseNext ? 'big sunrise' : 'big')
     this.label = (recent ? 'مضى على أذان ' : 'باقي على ') + NAMES[current.i]
-    this.rows = today.map((t, i) => ({ name: NAMES[i], time: two(t.getHours()) + ':' + two(t.getMinutes()), on: i === current.i }))
+    this.rows = today.map((t, i) => ({ name: NAMES[i], time: two(t.getHours()) + ':' + two(t.getMinutes()), on: i === current.i, after: i === current.i && !!recent, sunrise: i === 1 && state.sunriseNext }))
   }
 }
 </script>
 
 <style>
 .page { flex-direction: column; align-items: center; width: 212px; height: 520px; padding-top: 38px; background-color: #000000; }
-.city { font-size: 22px; color: #aebdca; height: 34px; text-align: center; }
+.city { font-size: 22px; color: #aebdca; height: 34px; text-align: center; font-weight: bold; }
 .hint { font-size: 16px; color: #748394; margin-top: 10px; text-align: center; }
 .label { width: 196px; font-size: 18px; color: #ffffff; margin-top: 4px; height: 32px; text-align: center; }
 .big { font-size: 43px; color: #42d6a4; margin-top: 2px; margin-bottom: 14px; }
 .passed { color: #ffb84d; }
+.sunrise { color: #f4cf55; }
 .list { flex-direction: column; width: 176px; margin-top: 3px; }
 .row { flex-direction: row-reverse; width: 176px; height: 43px; justify-content: space-between; align-items: center; border-bottom-width: 1px; border-bottom-color: #20242a; }
 .name, .time { font-size: 20px; color: #b9c2cc; }
 .on { color: #42d6a4; font-weight: bold; }
 .after { color: #ffb84d; font-weight: bold; }
+.sunrise-row { color: #f4cf55; font-weight: bold; }
 .footer { width: 190px; font-size: 12px; color: #586574; margin-top: 10px; text-align: center; }
 </style>
