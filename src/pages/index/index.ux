@@ -19,8 +19,8 @@ import storage from '@system.storage'
 import { cities, defaultCity } from '../../common/config.js'
 import { times } from '../../common/prayer.js'
 import { countdownState } from '../../common/countdown.js'
+import { prayerName } from '../../common/display.js'
 
-const NAMES = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء']
 const two = n => (n < 10 ? '0' : '') + n
 
 export default {
@@ -52,7 +52,10 @@ export default {
     const day = offset => times(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset), city)
     const today = day(0)
     const all = []
-    for (let d = -1; d <= 1; d++) day(d).forEach((t, i) => all.push({ t, i }))
+    for (let d = -1; d <= 1; d++) {
+      const prayerDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d)
+      day(d).forEach((t, i) => all.push({ t, i, weekday: prayerDate.getDay() }))
+    }
     const state = countdownState(now, all)
     const { recent, next, current } = state
     if (!current) return
@@ -63,8 +66,8 @@ export default {
     const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60
     this.counter = (recent ? '+' : '') + (h ? h + ':' + two(m) : two(m)) + ':' + two(sec % 60)
     this.countClass = recent ? 'big passed' : (state.sunriseNext ? 'big sunrise' : 'big')
-    this.label = (recent ? 'مضى على أذان ' : 'باقي على ') + NAMES[current.i]
-    this.rows = today.map((t, i) => ({ name: NAMES[i], time: two(t.getHours()) + ':' + two(t.getMinutes()), on: i === current.i, after: i === current.i && !!recent, sunrise: i === 1 && state.sunriseNext }))
+    this.label = (recent ? 'مضى على أذان ' : 'باقي على ') + prayerName(current.i, current.weekday)
+    this.rows = today.map((t, i) => ({ name: prayerName(i, now.getDay()), time: two(t.getHours()) + ':' + two(t.getMinutes()), on: i === current.i, after: i === current.i && !!recent, sunrise: i === 1 && state.sunriseNext }))
   }
 }
 </script>

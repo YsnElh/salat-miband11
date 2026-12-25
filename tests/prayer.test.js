@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { times } from '../src/common/prayer.js'
 import { countdownState } from '../src/common/countdown.js'
+import { prayerName } from '../src/common/display.js'
 import { cities } from '../src/common/config.js'
 
 const previousTz = process.env.TZ
@@ -20,6 +21,12 @@ try {
   assert.ok(ui.includes('اضغط على المدينة لتغييرها'))
   assert.ok(ui.includes('flex-direction: row-reverse'))
   console.log('PASS Arabic UI strings, RTL row order, and saved city IDs')
+
+  assert.equal(prayerName(2, 4), 'الظهر') // Thursday
+  assert.equal(prayerName(2, 5), 'الجمعة') // Friday
+  assert.equal(prayerName(2, 6), 'الظهر') // Saturday, including after Friday Isha
+  assert.equal(prayerName(0, 5), 'الفجر') // Friday morning countdown keeps Fajr's name
+  console.log('PASS Thursday, Friday, and Saturday Dhuhr display names')
 
   const fajrTime = new Date('2026-12-24T05:00:00Z')
   const sunrise = new Date('2026-12-24T06:30:00Z')
